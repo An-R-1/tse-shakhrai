@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<!--CSP-->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Перевірка повідомлень і посилань на ознаки шахрайства. Працює на вашому пристрої.">
+<title>Це шахраї? Перевірка повідомлень</title>
+<style>
+:root{--bg:#e9eef5;--card:#fff;--ink:#14213d;--soft:#55617a;--line:#cdd6e4;--accent:#2447c6;--on:#fff;
+--high:#b8172f;--mid:#8a5a00;--low:#245e8f;--none:#34495e;--high-bg:#fde8eb;--mid-bg:#fff1c9;--low-bg:#e2f0fb;--none-bg:#e4e9f1;--mark:#ffd84d}
+@media (prefers-color-scheme:dark){:root{--bg:#101728;--card:#19223a;--ink:#edf1fa;--soft:#a8b3cb;--line:#303c5c;--accent:#8aa6ff;--on:#0e1630;
+--high:#ff8a99;--mid:#ffd466;--low:#8cc8f5;--none:#c3cde0;--high-bg:#3b1a27;--mid-bg:#38301a;--low-bg:#162f48;--none-bg:#232e48;--mark:#7a5c00}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:28px 16px 48px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:clamp(2.4rem,11vw,3.8rem);line-height:1;letter-spacing:-.035em;font-weight:850}
+.lead{margin:12px 0 20px;color:var(--soft);max-width:34em}
+.bubble{background:var(--card);border:2px solid var(--ink);border-radius:22px 22px 22px 4px;padding:6px}
+textarea{display:block;width:100%;min-height:150px;resize:vertical;border:0;border-radius:16px 16px 16px 2px;background:transparent;color:var(--ink);font:inherit;padding:12px}
+textarea:focus-visible{outline:3px solid var(--accent)}
+label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;font-weight:650;cursor:pointer;border-radius:12px;border:2px solid var(--accent);padding:11px 20px;background:transparent;color:var(--accent)}
+button.go{background:var(--accent);color:var(--on);flex:1;min-width:180px}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.examples{margin-top:16px;color:var(--soft);font-size:.9rem}
+.examples button{font-size:.88rem;font-weight:550;border-width:1px;border-color:var(--line);color:var(--ink);background:var(--card);padding:7px 12px;border-radius:99px}
+.hint{font-size:.88rem;color:var(--soft);margin-top:10px}
+#result{margin-top:28px;scroll-margin-top:12px}
+#result:empty{display:none}
+.verdict{border-radius:18px;padding:20px;background:var(--l-bg);border:2px solid var(--l)}
+.high{--l:var(--high);--l-bg:var(--high-bg)}.mid{--l:var(--mid);--l-bg:var(--mid-bg)}.low{--l:var(--low);--l-bg:var(--low-bg)}.none{--l:var(--none);--l-bg:var(--none-bg)}
+.verdict h2{color:var(--l);font-size:1.6rem;line-height:1.15;letter-spacing:-.02em}
+.verdict p{margin-top:8px}
+.meter{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:14px}
+.meter i{height:9px;border-radius:9px;border:1.5px solid var(--l)}
+.meter i.on{background:var(--l)}
+h3{font-size:1.12rem;margin:26px 0 10px}
+.panel{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:10px;overflow-wrap:anywhere}
+.message{white-space:pre-wrap}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
+.panel h4{font-size:1rem;line-height:1.35}
+.panel p{color:var(--soft);font-size:.94rem;margin-top:4px}
+.panel .do{color:var(--ink)}
+.addr{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem;color:var(--soft)}
+.addr b{color:var(--ink);background:var(--mark);border-radius:3px;padding:1px 3px}
+.panel ul{margin:8px 0 0 18px}
+.panel li{margin-top:6px;font-size:.94rem}
+.help{margin-top:30px}
+details{background:var(--card);border-radius:14px;margin-bottom:10px;padding:0 16px}
+summary{cursor:pointer;font-weight:650;padding:14px 0}
+details ol{margin:0 0 14px 20px}
+details li{margin-bottom:6px}
+a{color:var(--accent)}
+footer{margin-top:28px;font-size:.86rem;color:var(--soft)}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>Це шахраї?</h1>
+<p class="lead">Вставте підозріле повідомлення або посилання. Перевірка відбувається на вашому пристрої, текст нікуди не надсилається.</p>
+<form id="form">
+  <label for="text">Повідомлення або посилання</label>
+  <div class="bubble"><textarea id="text" maxlength="5000" placeholder="Вставте текст або посилання сюди"></textarea></div>
+  <div class="row"><button class="go" type="submit">Перевірити</button><button type="button" id="clear">Очистити</button></div>
+</form>
+<p class="hint">Не вставляйте сюди свої паролі, коди чи номери карток.</p>
+<div class="examples">Спробуйте вигаданий приклад:
+  <div class="row" id="examples"></div>
+</div>
+<section id="result" aria-live="polite"></section>
+
+<section class="help">
+<h3>Якщо ви вже натиснули чи щось надіслали</h3>
+<details><summary>Назвали дані картки або код із SMS</summary><ol>
+<li>Заблокуйте картку в застосунку банку або за номером, написаним на ній.</li>
+<li>Попросіть банк перевірити й оскаржити операції.</li>
+<li>Подайте заяву до кіберполіції.</li></ol></details>
+<details><summary>Ввели пароль або втрачаєте доступ до акаунта</summary><ol>
+<li>Змініть пароль з пристрою, якому довіряєте. Якщо він повторюється деінде, змініть і там.</li>
+<li>Завершіть усі сторонні сеанси в налаштуваннях акаунта.</li>
+<li>Увімкніть двофакторну перевірку та додайте резервну пошту.</li>
+<li>Якщо доступ уже втрачено, напишіть в офіційну підтримку сервісу й попередьте знайомих іншим каналом.</li></ol></details>
+<details><summary>Встановили програму або відкрили файл</summary><ol>
+<li>Вимкніть інтернет на пристрої.</li>
+<li>Видаліть програму та перевірте пристрій антивірусом.</li>
+<li>Змініть паролі з іншого пристрою та повідомте банк.</li></ol></details>
+<details><summary>Куди повідомити</summary><ol>
+<li>Кіберполіція: <a href="https://ticket.cyberpolice.gov.ua" target="_blank" rel="noopener noreferrer">ticket.cyberpolice.gov.ua</a>, телефон 0 800 505 170.</li>
+<li>Якщо є загроза вам чи грошові втрати просто зараз: 102 і ваш банк.</li>
+<li>Більше про шахрайські схеми: <a href="https://stopfraud.gov.ua" target="_blank" rel="noopener noreferrer">stopfraud.gov.ua</a>.</li></ol></details>
+</section>
+<footer>Перевірка шукає типові ознаки за простими правилами. Вона може помилятися й не замінює банк або кіберполіцію. Проєкт Андрія Хоми.</footer>
+</main>
+<script>/*ENGINE*/</script>
+<script>
+(function(){
+'use strict';
+const $=(id)=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+const VERDICT={
+ high:['Дуже схоже на шахрайство','Не переходьте за посиланнями, нічого не надсилайте й не платіть.',3],
+ mid:['Є тривожні ознаки','Спершу перевірте відправника іншим способом, наприклад дзвінком.',2],
+ low:['Є дрібні ознаки','Цього замало для висновку. Перевірте, хто й навіщо це надіслав.',1],
+ none:['Явних ознак не знайдено','Це не означає, що повідомлення безпечне. Якщо сумніваєтеся, перевірте відправника.',0]};
+function marked(text,ranges){
+  const box=el('div','panel message'); ranges.sort((a,b)=>a[0]-b[0]);
+  const merged=[]; for(const [a,b] of ranges){const l=merged[merged.length-1]; if(l&&a<=l[1])l[1]=Math.max(l[1],b); else merged.push([a,b])}
+  let at=0; for(const [a,b] of merged){box.append(text.slice(at,a),el('mark','',text.slice(a,b)));at=b} box.append(text.slice(at)); return box;
+}
+function linkCard(l){
+  const c=el('div','panel'), addr=el('div','addr'); const i=l.host.lastIndexOf(l.domain);
+  addr.append(l.host.slice(0,i),el('b','',l.domain));
+  c.append(el('p','','Справжня адреса сайту виділена:'),addr);
+  if(l.flags.length){const u=el('ul'); for(const f of l.flags){const li=el('li'); li.append(el('strong','',f.title+'. '),f.why); u.append(li)} c.append(u)}
+  else c.append(el('p','',l.known?'Домен є в списку відомих. Саме повідомлення все одно може бути обманом.':'Типових ознак в адресі не видно. Це не гарантує, що сайт безпечний.'));
+  return c;
+}
+function show(){
+  const text=$('text').value, out=$('result'); out.textContent='';
+  if(!text.trim()){out.append(el('div','panel','Поле порожнє. Вставте повідомлення або посилання й натисніть «Перевірити».'));return}
+  const r=Check.analyze(text), v=VERDICT[r.level];
+  const box=el('div','verdict '+r.level), m=el('div','meter'); m.setAttribute('role','img'); m.setAttribute('aria-label','Рівень ризику '+v[2]+' з 3');
+  for(let i=0;i<3;i++)m.append(el('i',i<v[2]?'on':''));
+  box.append(el('h2','',v[0]),el('p','',v[1]),m); out.append(box);
+  const ranges=r.findings.flatMap(f=>f.matches).concat(r.links.map((l,i)=>l.flags.length?r.linkSpans[i]:null).filter(Boolean));
+  if(ranges.length)out.append(el('h3','','Що насторожує в тексті'),marked(text,ranges.map(x=>x.slice())));
+  if(r.findings.length){out.append(el('h3','','Чому і що робити'));
+    for(const f of [...r.findings].sort((a,b)=>b.weight-a.weight)){const c=el('div','panel'); c.append(el('h4','',f.title),el('p','',f.why),el('p','do',f.todo)); out.append(c)}}
+  if(r.links.length){out.append(el('h3','',r.links.length>1?'Посилання':'Посилання з повідомлення')); r.links.slice(0,10).forEach(l=>out.append(linkCard(l)))}
+  out.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+}
+$('form').addEventListener('submit',e=>{e.preventDefault();show()});
+$('clear').addEventListener('click',()=>{$('text').value='';$('result').textContent='';$('text').focus()});
+$('text').addEventListener('input',()=>{$('result').textContent=''});
+[['Блокування картки','Терміново! Вашу картку заблоковано. Назвіть CVV та код із SMS, щоб розблокувати.'],
+ ['Голосування','Привіт! Проголосуй, будь ласка, за мою племінницю: http://konkurs-golos.example/vote'],
+ ['Позичити гроші','Привіт, позичиш 3000 грн? До завтра віддам, скинь на цю карту.'],
+ ['Звичайне','Привіт, зустрінемось о 18:00 біля університету?']].forEach(([name,t])=>{
+  const b=el('button','',name); b.type='button'; b.addEventListener('click',()=>{$('text').value=t;show()}); $('examples').append(b)});
+})();
+</script>
+</body>
+</html>
